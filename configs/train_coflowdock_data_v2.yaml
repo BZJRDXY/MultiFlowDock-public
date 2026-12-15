@@ -1,0 +1,12 @@
+# Strict PT V2 loader overlay. Put this after the phase config.
+data_contract_version: pt_v2
+
+# The canonical RDKit minimum-energy seed is embedded in the V2 INPUT graph.
+# Do not request the legacy optional sidecar or silently fall back to crystal.
+static_ligand_seed_source: graph
+static_require_min_energy_seed: true
+
+# PT V2 target artifacts currently cover Static geometry and generator core
+# (ligand pose/torsion plus protein chi/residue-frame). Independent terminal
+# scorer labels must be registered as their own TARGET artifacts before use.
+enable_affinity_labels: false

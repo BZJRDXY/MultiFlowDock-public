@@ -1,0 +1,65 @@
+# Load this overlay last. Phase I trains the Static front end only:
+# Global/Route/Broad -> Pairformer geometry -> Workspace8 admission.
+# Sparse Cross, Sparse distance and Dynamic are intentionally outside this phase.
+static_architecture_id: global_distogram_v6c_anchorfree_workspace8_pairformer6_endpoint_contract_v6c
+static_training_objective_id: v6c_front_global_route_pf_workspace8_v1_global_ddp
+
+# E17->V6C architecture migration has already happened. A Workspace8 V6C
+# checkpoint can therefore reuse every model tensor. The first transition from
+# the older Workspace8 objective starts a fresh optimizer/scaler and fresh
+# counters; later FRONT->FRONT restarts restore them exactly.
+static_arch_migration: 0
+resume_shape_safe: 1
+resume_load_optimizer: 1
+resume_load_scaler: 1
+resume_require_optimizer_state: 1
+resume_require_scaler_state: 0
+resume_reset_optimizer_if_partial: 1
+resume_reset_epoch_counter: 0
+resume_keep_step_counters: 1
+
+static_workspace8_enabled: 1
+static_workspace8_stage: FRONT
+static_workspace8_auto_transition: 0
+static_workspace8_threshold_logit: 0.0
+static_workspace8_cutoff: 8.0
+
+# Phase-I objective:
+#   0.5 Global distance
+# + 0.5 * 0.25 Pairformer distance
+# + 0.02 Route retrieval
+# + 0.01 Workspace8 pair/residue admission
+w_static_distance: 0.5
+static_distance_pairformer_refine_weight: 0.25
+static_distance_pairformer_refine_warmup_updates: 0
+static_distance_pairformer_refine_ramp_updates: 0
+static_distance_sparse_refine_weight: 0.0
+static_distance_sparse_refine_warmup_updates: 0
+static_distance_sparse_refine_ramp_updates: 0
+
+w_static_pocket_retrieval: 0.02
+w_static_pocket_local_rank: 0.0
+w_static_pocket_calibration: 0.0
+static_pocket_loss_warmup_updates: 0
+
+w_static_pf_selector_rank: 0.0
+static_pf_selector_diagnostics: 0
+w_static_workspace8: 0.01
+
+# All Static-front groups retain their established source-run LR/multipliers.
+# The explicit zero LR is a fail-closed optimizer contract for Sparse Cross and
+# its Sparse distance residual. It also prevents optimizer group collapse.
+lr_mult_static_workspace8_head: 1.0
+lr_mult_static_trunk_reused_sparse: 0.0
+
+# FRONT returns no Sparse edges/Z_lr, so the frozen Sparse parameters are
+# intentionally unused in DDP.
+ddp_find_unused_parameters: 1
+
+# A formal epoch is one complete pass over the post-selection dataset.
+steps_per_epoch: 0
+save_every_steps: 0
+save_every_optimizer_steps: 2000
+save_optimizer_in_step_ckpt: 1
+save_scaler_in_step_ckpt: 1
+save_rng_state_in_ckpt: 1

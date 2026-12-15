@@ -1,0 +1,133 @@
+# Terminal PDBbind-only affinity value scorer v1.
+#
+# This is intentionally separate from the CoFlowDock generator.  It freezes a
+# pretrained Static Trunk, reads terminal / near-bound candidate geometry, and
+# trains only a structure-aware Affinity Value scorer.
+#
+# Active outputs:
+#   p_affinity           continuous pAffinity value
+#   affinity_sigma       optional uncertainty from NLL
+#   affinity_type_logits binary Kd/Ki-like vs IC50-like auxiliary logits
+#
+# Active structure inputs:
+#   Static Trunk prior + residue-point terminal geometry
+#   ligand atom <-> protein atom/site top-K contact encoder
+#   side-chain/backbone atom-site statistics
+#   ligand chemistry flags
+#   ligand seed-vs-candidate bond/torsion conformational deformation proxy
+#
+# Important training diagnostics:
+#   protein_atom_feat_used / sidechain_flag_used / backbone_flag_used
+#   protein_atom_feat_valid_frac / protein_atom_feat_source_cold_frac
+#   ligand_chem_used / ligand_deformation_used / torsion_quad_used
+#   atom_site_valid_frac plus raw and selected ligand-residue / ligand-protein
+#   distance sanity. Raw geometry separates coordinate-frame problems from
+#   overly broad selected edge pools.
+#
+# Intentionally inactive:
+#   Binding Likelihood / bind-vs-nonbind classifier.  PDBbind-only has no
+#   reliable inactive / decoy negatives, so this 10M future module is not
+#   implemented or trained in v1.
+#
+# --affinity_index_path may point either to a PDBbind-style index file or to
+# the generated *.pdbbind_match_rows.csv / .tsv table.
+
+use_only_labeled_samples: 1
+dedup_pdb: 1
+strict_sidecars: 0
+
+sidecar_names:
+  - protein_esm_sidecar.pt
+  - protein_atom_static.pt
+  - energy_sidecar.pt
+  - rdkit_torsion_sidecar.pt
+  - protein_flex_topology_sidecar.pt
+  - interaction_sidecar.pt
+
+optional_sidecar_names:
+  - coflow_alignment_sidecar.pt
+  - coflow_bridge_sidecar.pt
+  - coflow_flex_endpoint_sidecar.pt
+  - coflow_region_mechanism_sidecar.pt
+  - coflow_path_probe_sidecar.pt
+
+static_trunk_use_esm: 1
+static_trunk_hidden: 256
+static_trunk_pair_hidden: 160
+static_trunk_context_hidden: 224
+static_trunk_protein_layers: 8
+static_trunk_ligand_layers: 6
+static_trunk_cross_layers: 8
+static_trunk_recycle_steps: 3
+static_trunk_recycle_detach: 1
+static_trunk_max_refined_edges: 768
+static_global_distance_bin_centers: "2,3,4,5,6,7,8,9,10,11,12,14,16,18,20,22,24,26,28,30,32,36,40,48"
+static_global_distogram_rank: 24
+static_global_distogram_chunk_size: 128
+static_global_route_topm: 4
+static_global_route_sigma: 8.0
+static_global_route_residue_quota: 0.30
+static_trunk_checkpoint_cross_blocks: 0
+static_trunk_checkpoint_protein_tail: 0
+
+# About 26-27M trainable scorer parameters with interface-local pair selection
+# and a small local equivariant atom-site encoder. This stays below the 30M
+# terminal-affinity budget and is intended to be trained from scratch.
+affinity_single_dim: 352
+affinity_pair_dim: 352
+affinity_ffn_dim: 672
+affinity_layers: 5
+affinity_dropout: 0.05
+affinity_geom_rbf_n: 32
+affinity_geom_dmax: 20.0
+affinity_crop_radius: 10.0
+affinity_max_pair_edges: 4096
+affinity_pair_radius: 10.0
+affinity_contact_radius: 4.5
+affinity_static_top_edges: 768
+affinity_far_context_edges: 256
+affinity_predict_sigma: 1
+use_protein_atom_site: 1
+atom_site_topk: 8
+atom_site_rbf_n: 16
+atom_site_hidden: 128
+atom_site_dim: 192
+atom_site_prot_feat_dim: 32
+use_local_equivariant_atom_site: 1
+local_eq_channels: 32
+# Main path: repaired/new caches provide cold_protein_atom_feat and same-order
+# cold sidechain/backbone flags in coflow_bridge_sidecar.pt.  This trust flag is
+# only a legacy fallback that reuses protein_atom_static.pt by index when those
+# cold self features are missing; keep it off unless that old order was audited.
+trust_cold_prot_atom_feature_order: 0
+use_ligand_strain: 1
+ligand_strain_hidden: 128
+ligand_strain_dim: 192
+ligand_torsion_rbf_n: 16
+ligand_bond_attr_dim: 8
+use_ligand_chem: 1
+use_protein_atom_feat: 1
+
+init_value_bias_from_labels: 1
+w_affinity_value: 1.0
+w_affinity_nll: 0.01
+affinity_nll_warmup_epochs: 1
+w_affinity_type_binary: 0.03
+affinity_huber_beta: 1.0
+
+train_binding_likelihood: 0
+
+batch_size: 1
+num_workers: 4
+ddp_find_unused_parameters: 1
+epochs: 10
+steps_per_epoch: 0
+grad_accum_steps: 8
+lr: 2.0e-4
+weight_decay: 1.0e-4
+grad_clip: 1.0
+amp: true
+amp_dtype: bf16
+log_every_steps: 20
+save_every_steps: 1000
+save_latest_every_steps: 100

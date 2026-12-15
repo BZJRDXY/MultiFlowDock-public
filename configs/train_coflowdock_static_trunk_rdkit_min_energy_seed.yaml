@@ -1,0 +1,6 @@
+# Load after configs/train_coflowdock_static_trunk.yaml for a NEW clean-seed
+# Static run. Do not apply this overlay to an in-progress graph-seed exact resume.
+static_ligand_seed_source: rdkit_min_energy_sidecar
+static_ligand_seed_sidecar_name: ligand_rdkit_min_energy_sidecar.pt
+static_require_min_energy_seed: 1
+static_min_energy_seed_full_preflight: 1

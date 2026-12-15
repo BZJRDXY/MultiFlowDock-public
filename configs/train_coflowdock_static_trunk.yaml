@@ -1,0 +1,118 @@
+# Overlay this after train_coflowdock_apo2mol.yaml.
+# It enables the route-free global-distogram Static Trunk while keeping
+# CoFlow/ColdBridge, energy losses, confidence, RL, and the removed old
+# in-flow affinity prototype are disabled.
+static_trunk_enabled: 1
+static_trunk_trainable: 1
+static_trunk_only: 0
+# Compatibility default for existing checkpoints/runs. New clean-seed training
+# must load configs/train_coflowdock_static_trunk_rdkit_min_energy_seed.yaml
+# after this base config; never change an exact-resume run's seed distribution.
+static_ligand_seed_source: graph
+static_require_min_energy_seed: 1
+static_trunk_use_esm: 1
+static_trunk_use_cache: 0
+load_backbone_only: 1
+resume_force_decoder_cold_start: 0
+resume_shape_safe: 1
+static_trunk_hidden: 256
+static_trunk_pair_hidden: 160
+static_trunk_context_hidden: 224
+static_trunk_protein_layers: 8
+static_trunk_ligand_layers: 6
+static_trunk_cross_layers: 8
+static_trunk_recycle_steps: 3
+# Backward-safe base behavior. V5 must be enabled explicitly by loading the
+# V5 migration/continuation overlay after this file.
+static_trunk_intra_recycle_steps: 3
+static_trunk_global_recycle_steps: 1
+static_trunk_sparse_recycle_steps: 3
+static_trunk_recycle_detach: 1
+static_trunk_recycle_full_grad: 0
+static_trunk_max_refined_edges: 768
+# Full ligand-atom x protein-residue distogram. It is computed before sparse
+# selection and is the source of whole-protein residue retrieval.
+static_global_distance_bin_centers: "2,3,4,5,6,7,8,9,10,11,12,14,16,18,20,22,24,26,28,30,32,36,40,48"
+static_global_distogram_rank: 24
+static_global_distogram_chunk_size: 128
+static_global_route_topm: 4
+static_global_route_sigma: 8.0
+static_global_route_residue_quota: 0.30
+static_residue_proximity_cutoff: 8.0
+static_residue_proximity_softness: 1.0
+static_ligand_spatial_k: 12
+static_ligand_spatial_radius: 8.0
+static_ligand_geometry_dropout: 0.20
+static_ligand_torsion_path_decay: 0.70
+# Whole-protein route-free pair reasoning. Sparse-axis propagation only;
+# dense triangle/attention remains confined to the predicted broad pocket.
+static_global_pair_mixer_layers: 4
+static_global_pair_mixer_hidden: 128
+static_global_pair_mixer_transition_mult: 4
+static_global_pair_mixer_dropout: 0.0
+static_global_pair_mixer_residual_scale: 0.01
+static_global_pair_mixer_checkpointing: 1
+static_global_pair_mixer_token_chunk_size: 16
+static_global_pair_mixer_edge_chunk_size: 2048
+static_global_pair_mixer_residue_k: 24
+# Full triangle multiplication/attention is bounded to all ligand atoms x the
+# label-free broad pocket selected from the route-free global distogram.
+static_pairformer_layers: 6
+static_pairformer_heads: 4
+static_pairformer_triangle_hidden: 32
+static_pairformer_attention_chunk_size: 16
+static_pairformer_broad_min_res: 96
+static_pairformer_broad_max_res: 192
+static_pairformer_broad_res_fraction: 0.30
+static_pairformer_activation_checkpointing: 1
+static_distance_pairformer_refine_weight: 0.25
+static_distance_pairformer_refine_warmup_updates: 0
+static_distance_pairformer_refine_ramp_updates: 0
+static_distance_sparse_refine_weight: 0.25
+static_distance_sparse_refine_warmup_updates: 0
+static_distance_sparse_refine_ramp_updates: 0
+
+# Strict loss-only endpoint/mapping contract.  Mixed batches may contain
+# invalid sidecars; they are filtered per complex rather than converted to
+# zero-coordinate labels. Partial residue mappings are softly downweighted.
+static_require_complete_ligand_endpoint: 1
+static_min_holo_res_valid_frac: 0.50
+static_min_holo_res_valid_n: 16
+static_min_valid_pair_n: 128
+static_coverage_full_frac: 0.90
+static_coverage_weight_floor: 0.25
+# Legacy downstream Local Interface Builder quota. It is inert in
+# static_trunk_only Anchor-free training and remains only for later migration.
+static_trunk_route_quota: 160
+static_trunk_checkpoint_cross_blocks: 1
+static_trunk_checkpoint_protein_tail: 1
+static_fusion_hidden: 384
+static_trunk_adapter_alpha: 0.10
+static_trunk_route_bias_scale: 0.35
+# Deprecated compatibility fields; static route no longer uses a time/noise schedule.
+static_trunk_route_bias_high_noise: 1.0
+static_trunk_route_bias_low_noise: 1.0
+static_architecture_id: global_distogram_v4_factorized_pairmixer_pairformer6_endpoint_contract_v4
+static_arch_migration: 0
+resume_force_static_trunk_cold_start: 0
+lr_mult_static_trunk: 2.0
+lr_mult_static_trunk_reused_intra: 0.50
+lr_mult_static_trunk_reused_global: 1.00
+lr_mult_static_trunk_reused_sparse: 1.00
+lr_mult_static_trunk_reused_pairformer: 1.00
+lr_mult_static_trunk_new_global_mixer: 2.00
+lr_mult_static_trunk_new_pairformer_tail: 2.00
+lr_mult_static_trunk_new: 1.00
+static_v4_new_module_warmup_updates: 200
+# Primary Trunk geometry objective: balanced Global distogram CE plus smaller
+# same-semantics Broad-Pairformer and selected Sparse refinement CE.
+w_static_distance: 1.0
+# Anchor-free pocket objectives are opt-in through the V6 overlay.
+w_static_pocket_retrieval: 0.0
+w_static_pocket_local_rank: 0.0
+w_static_pocket_calibration: 0.0
+# Explicitly retain current Stage A semantics for all unrelated objectives.
+use_coflow_online_decoy: 0
+coflow_online_decoy_prob: 0.0
+enable_cb_coflow_bridge: 0
+enable_affinity_labels: 0

@@ -1,0 +1,115 @@
+# Overlay this after train_coflowdock_apo2mol.yaml and
+# train_coflowdock_static_trunk.yaml.
+#
+# Purpose:
+#   Jointly train Static Trunk + backbone pocket belief for pocket proposal /
+#   calibration, without training the strict DOF decoder. Locator-only still
+#   runs Backbone and trains all Backbone-side Static Conditioning adapters
+#   (token, pair, and route); Decoder-only pair adapters stay frozen.
+#   This is not full-DOF refinement, CoFlow, ColdBridge, affinity, confidence,
+#   energy/clash, or RL.
+
+pocket_locator_joint: 1
+pocket_locator_only_forward: 1
+pocket_locator_freeze_decoder: 1
+pocket_locator_train_static_trunk: 1
+pocket_locator_train_static_fusion: 1
+pocket_locator_train_backbone: 1
+
+# Mixed current-state curriculum:
+#   true-pocket: local sanity/calibration
+#   pred-pocket: Static Trunk proposal -> backbone calibration
+#   wrong-pocket/far-global: negative search states that must still recover the
+#   true holo pocket belief.
+pocket_locator_true_pocket_prob: 0.35
+pocket_locator_pred_pocket_prob: 0.35
+pocket_locator_wrong_pocket_prob: 0.20
+pocket_locator_far_global_prob: 0.10
+pocket_locator_t_lo: 0.05
+pocket_locator_t_hi: 0.60
+pocket_locator_center_jitter: 2.0
+pocket_locator_rot_sigma: 1.0
+pocket_locator_pred_topk: 8
+pocket_locator_positive_cutoff: 6.0
+pocket_locator_wrong_min_dist: 12.0
+pocket_locator_far_min_dist: 18.0
+
+# Optional two-step belief calibration.  Set to 0.0 to train one forward only.
+pocket_locator_recenter_multistep_prob: 0.10
+pocket_locator_recenter_alpha: 0.50
+pocket_locator_step2_t_delta: 0.20
+pocket_locator_step2_loss_weight: 0.30
+
+# Static endpoint priors stay active.  Anchor route is the explicit pocket
+# center proposal loss; residue/pair losses keep the interface representation
+# chemically and geometrically grounded.
+w_static_anchor_route: 0.08
+w_static_distance: 0.05
+
+# Dynamic belief supervision.
+w_belief_anchor: 0.10
+w_belief_res: 0.03
+w_belief_entropy: 0.003
+w_belief_static_consistency: 0.02
+belief_static_consistency_temp: 1.0
+belief_static_consistency_wrong_far_only: 1
+belief_static_consistency_noise_min: 0.75
+belief_sigma: 3.0
+belief_cutoff: 8.0
+belief_enable_nl_th: 0.0
+belief_entropy_enable_nl_th: 0.30
+
+# Backbone context safeguards. These keep static top anchors/residues visible
+# even when current x_t is wrong/far and current-distance edges would miss the
+# true pocket neighborhood.
+static_trunk_route_bias_high_noise: 1.50
+static_trunk_route_bias_low_noise: 0.60
+field_static_route_force_anchor_topk: 8
+field_static_route_force_res_topk: 24
+field_static_route_high_noise_boost: 1.50
+field_static_route_min_msg_scale: 0.20
+
+# Explicitly off in this phase. The trainer now fails fast if the final
+# locator config still contains active generator/full-DOF objectives.
+w_trans: 0.0
+w_rot: 0.0
+w_torsion: 0.0
+w_torsion_amp: 0.0
+w_torsion_sign: 0.0
+w_torsion_pure: 0.0
+w_chi: 0.0
+w_chi_step: 0.0
+w_sc_atom: 0.0
+w_res_activation: 0.0
+w_responsibility: 0.0
+w_inter_pair: 0.0
+w_inter_dist: 0.0
+w_inter_geom_dist: 0.0
+w_inter_geom_angle: 0.0
+w_inter_geom_angle2: 0.0
+w_inter_geom_offset: 0.0
+w_fullres_res_tr: 0.0
+w_fullres_res_rot: 0.0
+w_fullres_chi: 0.0
+w_coflow_endpoint: 0.0
+w_coflow_lig_tr: 0.0
+w_coflow_lig_rot: 0.0
+w_coflow_lig_tor: 0.0
+w_coflow_lig_tor_amp: 0.0
+w_coflow_lig_tor_sign: 0.0
+w_coflow_lig_tor_underamp: 0.0
+w_coflow_res_tr: 0.0
+w_coflow_res_rot: 0.0
+w_coflow_chi: 0.0
+w_coflow_chi_legacy_direct: 0.0
+w_coflow_chi_legacy_raw: 0.0
+w_coflow_chi_legacy_step: 0.0
+w_coflow_stable_core: 0.0
+w_energy_clash: 0.0
+w_energy_chi_torque: 0.0
+use_coflow_online_decoy: 0
+coflow_online_decoy_prob: 0.0
+enable_cb_coflow_bridge: 0
+use_energy_clash_loss: 0
+use_energy_chi_torque_loss: 0
+dof_schedule_enable: 0

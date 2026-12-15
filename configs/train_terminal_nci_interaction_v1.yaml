@@ -1,0 +1,208 @@
+# Terminal Equivariant NCI Interaction Scorer v1.
+#
+# Standalone terminal / near-bound candidate scorer. It is not part of the
+# generator and saves its own checkpoint schema. Static Trunk is frozen and
+# provides pocket-aware priors; PLIP/interaction sidecar labels are loss-only.
+#
+# Main outputs:
+#   edge_lig_atom_index / edge_res_index
+#   interaction_exist_logit
+#   interaction_type_logits          multi-label 14-class NCI type logits
+#   ligand_site_type_logits          ligand atom site/type logits
+#   residue_site_type_logits         protein residue site/type logits
+#
+# Protein atoms are still used as local geometry / direction context, but they
+# are not a formal supervised site output in the default config. Current formal
+# site supervision is only ligand atom + protein residue.
+#
+# Use this after terminal-affinity infrastructure and repaired cold atom
+# features are available. It can be trained holo-only first, then later on
+# generated near-bound candidates with geometry-gated labels.
+# Static-prior-high but terminal-geometry-far edges are retained as hard
+# negatives; monitor hardneg_edge_frac together with candidate recall.
+
+use_only_interaction_labeled_samples: 1
+filter_empty_interaction_sidecars: 1
+strict_sidecars: 0
+require_terminal_holo_ligand: 1
+require_terminal_holo_residue: 1
+require_terminal_holo_protein_atoms: 1
+min_terminal_holo_res_valid_frac: 0.50
+require_terminal_positive_holo_res_valid: 1
+mask_invalid_terminal_positive_pairs: 1
+
+sidecar_names:
+  - protein_esm_sidecar.pt
+  - protein_atom_static.pt
+  - energy_sidecar.pt
+  - rdkit_torsion_sidecar.pt
+  - protein_flex_topology_sidecar.pt
+  - interaction_sidecar.pt
+
+optional_sidecar_names:
+  - coflow_alignment_sidecar.pt
+  - coflow_bridge_sidecar.pt
+  - coflow_flex_endpoint_sidecar.pt
+  - coflow_region_mechanism_sidecar.pt
+  - coflow_path_probe_sidecar.pt
+
+static_trunk_use_esm: 1
+static_trunk_hidden: 256
+static_trunk_pair_hidden: 160
+static_trunk_context_hidden: 224
+static_trunk_protein_layers: 8
+static_trunk_ligand_layers: 6
+static_trunk_cross_layers: 8
+static_trunk_recycle_steps: 3
+static_trunk_recycle_detach: 1
+static_trunk_max_refined_edges: 768
+static_global_distance_bin_centers: "2,3,4,5,6,7,8,9,10,11,12,14,16,18,20,22,24,26,28,30,32,36,40,48"
+static_global_distogram_rank: 24
+static_global_distogram_chunk_size: 128
+static_global_route_topm: 4
+static_global_route_sigma: 8.0
+static_global_route_residue_quota: 0.30
+static_trunk_checkpoint_cross_blocks: 0
+static_trunk_checkpoint_protein_tail: 0
+
+# 25-30M target, recommended around 27-29M.
+nci_single_dim: 320
+nci_pair_dim: 384
+nci_ffn_dim: 768
+nci_layers: 5
+nci_dropout: 0.05
+nci_geom_rbf_n: 32
+nci_geom_dmax: 20.0
+nci_max_pair_edges: 4096
+nci_pair_radius: 10.0
+nci_contact_radius: 4.5
+nci_atom_site_radius: 8.0
+nci_static_top_edges: 1024
+nci_far_context_edges: 192
+nci_pocket_top_res: 128
+nci_atom_shell_radius: 12.0
+nci_chem_source_enable: 1
+nci_donor_acceptor_radius: 8.0
+nci_charge_source_radius: 10.0
+nci_aromatic_source_radius: 10.0
+nci_special_source_radius: 12.0
+nci_max_donor_acceptor_edges: 1024
+nci_max_charge_edges: 512
+nci_max_aromatic_edges: 512
+nci_max_special_edges: 256
+nci_role_quota_enable: 1
+nci_role_quota_core_frac: 0.45
+nci_role_quota_shell_frac: 0.30
+nci_role_quota_static_frac: 0.10
+nci_role_quota_hardneg_frac: 0.10
+nci_role_quota_far_frac: 0.05
+nci_atom_site_topk: 12
+nci_atom_site_rbf_n: 24
+nci_atom_site_hidden: 160
+nci_atom_site_scalar_dim: 192
+nci_atom_site_vector_channels: 48
+nci_atom_site_prot_feat_dim: 32
+nci_type_count: 14
+use_ligand_chem: 1
+use_protein_atom_site: 1
+use_protein_atom_feat: 1
+
+# Main path: repaired/new caches provide same-order cold_protein_atom_feat and
+# cold side-chain/backbone flags. This trust flag is only a legacy fallback.
+trust_cold_prot_atom_feature_order: 0
+
+w_nci_exist: 1.0
+w_nci_type: 1.0
+w_nci_geom: 0.15
+w_nci_rank: 0.20
+# Positive-score pull prevents dense NCI scoring from staying at the zero-logit
+# baseline score sigmoid(0)*sigmoid(0)=0.25. Set to 0.0 for legacy behavior.
+w_nci_pos_score: 0.5
+w_nci_lig_site: 0.15
+w_nci_res_site: 0.15
+nci_geom_huber_beta: 1.0
+nci_neg_far_weight: 0.05
+nci_neg_shell_weight: 0.35
+nci_neg_static_weight: 0.50
+nci_neg_core_weight: 0.75
+nci_type_negative_weight: 0.10
+nci_type_hardneg_negative_weight: 0.10
+nci_rank_margin: 0.35
+nci_min_pair_candidate_recall_for_loss: 0.75
+nci_min_type_candidate_recall_for_loss: 0.75
+nci_low_coverage_loss_scale: 0.25
+
+# Dense scoring stabilization.  Pos/neg losses are normalized separately, and
+# rank loss uses all positives vs topK hard negatives on raw-logit scores by default.
+nci_dense_exist_neg_loss_weight: 0.25
+nci_dense_type_neg_loss_weight: 0.10
+nci_dense_rank_score_mode: logit_sum
+nci_dense_rank_allpos_enable: 1
+nci_pos_score_pull_enable: 1
+
+batch_size: 1
+num_workers: 4
+ddp_find_unused_parameters: 1
+epochs: 10
+steps_per_epoch: 0
+grad_accum_steps: 8
+lr: 1.5e-4
+weight_decay: 1.0e-4
+grad_clip: 1.0
+amp: true
+amp_dtype: bf16
+log_every_steps: 20
+save_every_steps: 1000
+save_latest_every_steps: 100
+
+# Dense ligand atom x residue scoring modes. Defaults keep the legacy sparse
+# path unless explicitly overridden by CLI/config. Use full_ligres_compact for
+# training: it audits the full universe but sends only compact selector edges
+# plus all valid positives through the heavy scorer. Pure full_lig_res is
+# retained for audit/debug and may OOM on large complexes.
+nci_candidate_mode: sparse
+nci_max_full_lig_res_edges: 0
+nci_full_train_compact_enable: 1
+nci_max_full_train_edges: 8192
+nci_max_full_infer_edges: 8192
+nci_preserve_all_positive_train: 1
+nci_selector_w_geometry: 0.50
+nci_selector_w_static: 0.35
+nci_selector_w_role: 0.15
+nci_selector_core_topk: 1024
+nci_selector_near_topk: 2048
+nci_selector_pocket_topk: 2048
+nci_selector_static_topk: 2048
+nci_selector_hardneg_topk: 1024
+nci_selector_far_topk: 256
+nci_full_core_radius: 4.5
+nci_full_near_radius: 8.0
+nci_full_pocket_radius: 20.0
+nci_full_static_prior_min_score: 0.70
+nci_dense_loss_enable: 1
+nci_exist_core_neg_per_pos: 4
+nci_exist_near_neg_per_pos: 8
+nci_exist_pocket_neg_per_pos: 8
+nci_exist_static_neg_per_pos: 4
+nci_exist_ohem_neg_per_pos: 16
+nci_exist_far_neg_per_pos: 2
+nci_max_exist_neg_edges: 2048
+nci_type_hard_neg_per_pos: 16
+nci_max_type_neg_edges: 1024
+nci_type_neg_weight_dense: 0.03
+nci_exist_gamma_pos: 1.0
+nci_exist_gamma_neg: 4.0
+nci_type_gamma_pos: 0.0
+nci_type_gamma_neg: 4.0
+nci_type_asl_clip: 0.05
+nci_class_balance_enable: 0
+nci_class_weight_clip: 5.0
+nci_ohem_warmup_steps: 1000
+nci_ohem_model_weight_warmup: 0.25
+nci_ohem_static_weight_warmup: 0.50
+nci_ohem_geom_weight_warmup: 0.25
+nci_ohem_model_weight: 0.70
+nci_ohem_static_weight: 0.20
+nci_ohem_geom_weight: 0.10
+nci_dense_rank_hard_neg_per_pos: 16
+nci_dense_rank_margin: 0.15

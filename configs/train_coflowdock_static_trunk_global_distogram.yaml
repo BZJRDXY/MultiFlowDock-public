@@ -1,0 +1,66 @@
+static_architecture_id: global_distogram_v4_factorized_pairmixer_pairformer6_endpoint_contract_v4
+# Isolated route-free Static Trunk global-distogram training.
+# Load after the base, Static Trunk, V3, and static-only overlays.
+
+static_trunk_enabled: 1
+static_trunk_trainable: 1
+static_trunk_only: 1
+static_trunk_use_cache: 0
+load_backbone_only: 0
+
+# Preserve non-Trunk tensors in the full checkpoint. Static-only forward
+# bypasses the generator and freezes every non-static_trunk parameter.
+enable_torsion_stateflow_v3: 1
+torsion_v3_direct_residual_mix: 0.0
+torsion_v3_schedule_enable: 0
+torsion_pair_aug_prob: 0.0
+dof_schedule_enable: 0
+pocket_locator_joint: 0
+pocket_refine_joint: 0
+
+# The only active Trunk objective. Internally this is balanced all-pair
+# distogram CE plus a smaller same-target local Pairformer/final sparse CE.
+w_static_distance: 1.0
+static_distance_pairformer_refine_weight: 0.25
+static_distance_pairformer_refine_warmup_updates: 0
+static_distance_pairformer_refine_ramp_updates: 0
+static_distance_sparse_refine_weight: 0.25
+static_distance_sparse_refine_warmup_updates: 0
+static_distance_sparse_refine_ramp_updates: 0
+
+# Strict loss-only endpoint/mapping contract.  Mixed batches may contain
+# invalid sidecars; they are filtered per complex rather than converted to
+# zero-coordinate labels. Partial residue mappings are softly downweighted.
+static_require_complete_ligand_endpoint: 1
+static_min_holo_res_valid_frac: 0.50
+static_min_holo_res_valid_n: 16
+static_min_valid_pair_n: 128
+static_coverage_full_frac: 0.90
+static_coverage_weight_floor: 0.25
+w_static_anchor_route: 0.08
+w_static_center: 0.03
+w_static_rank: 0.05
+
+# Architecture migration checkpoints are partial sources. V4 -> V5 resets the
+# optimizer/scaler while reusing the complete V4 trunk; only Global Belief
+# Recycle is cold-started. Older V3 -> V4 history uses its own overlay.
+resume_shape_safe: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+resume_reset_optimizer_if_partial: 1
+weight_decay: 0.0
+
+# Backward-safe V4 execution counts. The V5 migration overlay must be loaded
+# last to opt into three global belief passes.
+static_trunk_intra_recycle_steps: 3
+static_trunk_global_recycle_steps: 1
+static_trunk_sparse_recycle_steps: 3
+static_trunk_global_recycle_detach: 1
+static_trunk_global_recycle_full_grad: 0
+static_trunk_global_recycle_feedback_hidden: 320
+static_trunk_global_recycle_feedback_dropout: 0.10
+static_trunk_global_recycle_feedback_chunk_size: 4096
+static_trunk_global_recycle_pair_scale: 0.01
+static_trunk_global_recycle_distance_scale: 0.01
+static_trunk_global_recycle_route_scale: 0.01
+static_trunk_global_recycle_diagnostics: 0

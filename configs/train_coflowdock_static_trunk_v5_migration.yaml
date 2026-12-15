@@ -1,0 +1,37 @@
+# One-shot migration from the trained V4 Static Trunk to V5 Global Belief Recycle.
+static_architecture_id: global_distogram_v5_global_belief_recycle3_pairformer6_endpoint_contract_v5
+static_arch_migration: 1
+resume_shape_safe: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+resume_reset_optimizer_if_partial: 1
+static_arch_migration_reset_epoch_counter: 1
+static_arch_migration_reset_all_counters: 1
+resume_keep_step_counters: 0
+resume_force_static_trunk_cold_start: 0
+
+# V4 modules are exact migration sources; only belief feedback is cold-started.
+static_arch_migration_min_reuse_ratio: 0.99
+static_arch_migration_min_module_reuse_ratio: 1.0
+lr_mult_static_trunk_reused_intra: 0.50
+lr_mult_static_trunk_reused_global: 1.00
+lr_mult_static_trunk_reused_sparse: 1.00
+lr_mult_static_trunk_reused_pairformer: 1.00
+lr_mult_static_trunk_new: 1.00
+lr_mult_static_trunk_new_global_mixer: 1.00
+lr_mult_static_trunk_new_pairformer_tail: 1.00
+lr_mult_static_trunk_new_global_recycle: 2.00
+static_v5_new_module_warmup_updates: 200
+
+static_trunk_intra_recycle_steps: 3
+static_trunk_global_recycle_steps: 3
+static_trunk_sparse_recycle_steps: 3
+static_trunk_global_recycle_detach: 1
+static_trunk_global_recycle_full_grad: 0
+static_trunk_global_recycle_feedback_hidden: 320
+static_trunk_global_recycle_feedback_dropout: 0.10
+static_trunk_global_recycle_feedback_chunk_size: 4096
+static_trunk_global_recycle_pair_scale: 0.01
+static_trunk_global_recycle_distance_scale: 0.01
+static_trunk_global_recycle_route_scale: 0.01
+static_trunk_global_recycle_diagnostics: 0

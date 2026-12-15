@@ -1,0 +1,20 @@
+# Controlled migration from a legacy Static Trunk checkpoint.
+#
+# The trainer exact-loads every dynamic tensor, reuses only unchanged
+# run9/v2 intra, global-distogram, sparse Cross, and Static Fusion tensors.
+# Only ligand-geometry residuals and the broad-pocket Pairformer cold-start.
+# Optimizer/scaler state is reset because the Static topology changed.
+static_architecture_id: global_distogram_v3_broad_pairformer_endpoint_contract_v3
+static_arch_migration: 1
+resume_shape_safe: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+resume_reset_optimizer_if_partial: 1
+static_arch_migration_reset_epoch_counter: 1
+resume_force_static_trunk_cold_start: 0
+
+
+# Fail closed if the declared reusable intra/cross/recycle parameter set was
+# not actually restored. Ratios are measured by parameter count, not tensor count.
+static_arch_migration_min_reuse_ratio: 0.95
+static_arch_migration_min_module_reuse_ratio: 1.0

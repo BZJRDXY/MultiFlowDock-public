@@ -1,0 +1,61 @@
+# Load after the existing V6/V6b Static configuration when continuing the
+# trained Anchor-free Trunk. This changes the training objective only: model
+# parameters, forward outputs, state-dict shapes, PT/cache schema, and inference
+# remain unchanged.
+static_training_objective_id: v6b_distance_heavyaux_pf_atom_selector_rank_v1
+
+# Same-architecture continuation. Restore the existing optimizer/scaler and
+# counters; write to a new output directory because the objective changed.
+static_arch_migration: 0
+resume_shape_safe: 0
+resume_load_optimizer: 1
+resume_load_scaler: 1
+resume_require_optimizer_state: 1
+# BF16 training has no GradScaler state; require it only for a future FP16 run.
+resume_require_scaler_state: 0
+resume_reset_optimizer_if_partial: 0
+resume_reset_epoch_counter: 0
+resume_keep_step_counters: 1
+static_arch_migration_reset_epoch_counter: 0
+static_arch_migration_reset_all_counters: 0
+
+# Preserve the established V6b geometry and heavy-residue auxiliary objectives.
+w_static_distance: 0.50
+static_distance_pairformer_refine_weight: 0.25
+static_distance_sparse_refine_weight: 0.25
+w_static_pocket_retrieval: 0.02
+w_static_pocket_local_rank: 0.04
+w_static_pocket_calibration: 0.02
+
+# Hold the remaining causal variables fixed for the first experiment.
+lr: 1.666666667e-6
+grad_clip: 1.0
+use_ema: 0
+static_trunk_max_refined_edges: 768
+static_global_route_residue_quota: 0.30
+
+# New parameter-free alignment objective. It trains the exact Pairformer
+# proximity score used by atom-wise Sparse Top-k selection. Positive pairs are
+# holo C-alpha distance <6 A. Negatives must satisfy both C-alpha >=10 A and a
+# mapped heavy-atom residue target >=10 A; unmapped residues are ignored.
+w_static_pf_selector_rank: 0.01
+static_pf_selector_diagnostics: 1
+static_pf_selector_rank_positive_cutoff: 6.0
+static_pf_selector_rank_far_cutoff: 10.0
+static_pf_selector_rank_hard_positive_k: 4
+static_pf_selector_rank_hard_negative_k: 8
+static_pf_selector_rank_ramp_updates: 1000
+# Auto-bind to the restored Static update counter on the first continuation;
+# the resolved origin is then stored in every checkpoint.
+static_pf_selector_rank_start_update: -1
+
+# A formal epoch is always a complete pass through the post-selection dataset.
+steps_per_epoch: 0
+
+# Durable long-run checkpoint rule: exactly every 2000 optimizer-step counters,
+# independent of gradient accumulation. These are full continuation checkpoints.
+save_every_steps: 0
+save_every_optimizer_steps: 2000
+save_optimizer_in_step_ckpt: 1
+save_scaler_in_step_ckpt: 1
+save_rng_state_in_ckpt: 1

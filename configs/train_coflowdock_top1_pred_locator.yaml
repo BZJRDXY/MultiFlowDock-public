@@ -1,0 +1,69 @@
+# Overlay after:
+#   configs/train_coflowdock_apo2mol.yaml
+#   configs/train_coflowdock_static_trunk.yaml
+#   configs/train_coflowdock_joint_pocket_locator.yaml
+#
+# Purpose:
+#   P3 top1-pred-pocket strengthening.  This keeps the strict decoder frozen
+#   and trains Static Trunk + Static Fusion route adapters + Backbone pocket
+#   belief so inference can rely on one selected predicted pocket before
+#   pocket-local refinement.
+
+# Shift the locator state distribution toward the inference-like case:
+# top1 predicted pocket -> many ligand seeds -> local refinement.
+pocket_locator_true_pocket_prob: 0.15
+pocket_locator_pred_pocket_prob: 0.70
+pocket_locator_wrong_pocket_prob: 0.10
+pocket_locator_far_global_prob: 0.05
+
+# Pred-pocket internal sampler.  Unlike pocket_locator_pred_topk=1, this is
+# top1-biased while still preserving a little top2/top3 and hard-negative
+# exposure for calibration/rejection.
+pocket_locator_pred_topk: 8
+pocket_locator_pred_top1_prob: 0.70
+pocket_locator_pred_top23_prob: 0.15
+pocket_locator_pred_hardneg_prob: 0.15
+
+# Static Trunk top1 proposal objectives.
+w_static_anchor_route: 0.08
+w_static_center: 0.03
+w_static_rank: 0.05
+static_center_topm: 16
+static_center_temp: 0.50
+static_rank_margin: 1.5
+static_rank_negative_min_dist: 10.0
+
+# Keep existing static interface supervision active so top1 is not just a
+# geometric center; it should also carry pocket/contact context.
+w_static_distance: 0.05
+
+# Dynamic Backbone top1 belief calibration.  The extra top1 CE / bad-anchor /
+# pairwise-margin terms are endpoint-label losses only: they sharpen p_anchor
+# ranking after forward and do not feed holo pocket geometry into the model.
+w_belief_anchor: 0.12
+w_belief_res: 0.03
+w_belief_center: 0.06
+w_belief_rank: 0.06
+w_belief_top1_ce: 0.04
+w_belief_bad_anchor: 0.02
+w_belief_pairwise_top1_margin: 0.04
+w_belief_entropy: 0.0005
+w_belief_static_consistency: 0.02
+belief_center_topm: 16
+belief_center_temp: 0.50
+belief_rank_margin: 1.5
+belief_rank_negative_min_dist: 10.0
+belief_top1_ce_label_smoothing: 0.05
+belief_bad_anchor_min_dist: 10.0
+belief_pairwise_top1_margin: 1.0
+belief_entropy_enable_nl_th: 0.85
+
+# Keep the existing static-route safeguard.  The point is not to train global
+# relocation; it is to make sure Backbone still sees the proposed pocket while
+# it calibrates top1 p_anchor / p_res.
+static_trunk_route_bias_high_noise: 1.50
+static_trunk_route_bias_low_noise: 0.60
+field_static_route_force_anchor_topk: 8
+field_static_route_force_res_topk: 24
+field_static_route_high_noise_boost: 1.50
+field_static_route_min_msg_scale: 0.20

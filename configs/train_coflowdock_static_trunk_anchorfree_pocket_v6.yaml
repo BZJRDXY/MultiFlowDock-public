@@ -1,0 +1,77 @@
+# Load last for a NEW Anchor-free Static Trunk V6 residue-pocket run.
+# This is a representation/output-contract migration, never an exact resume.
+static_architecture_id: global_distogram_v6_anchorfree_residue_recovery_pairformer6_endpoint_contract_v6
+static_arch_migration: 1
+resume_shape_safe: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+resume_reset_optimizer_if_partial: 1
+resume_reset_epoch_counter: 1
+resume_keep_step_counters: 0
+static_arch_migration_reset_epoch_counter: 1
+static_arch_migration_reset_all_counters: 1
+static_arch_migration_min_reuse_ratio: 0.99
+static_arch_migration_min_module_reuse_ratio: 1.0
+resume_force_static_trunk_cold_start: 0
+
+# Static-only is currently the only supported V6 execution boundary. Fusion,
+# Dynamic Backbone and Decoder still require a separate downstream migration.
+static_trunk_enabled: 1
+static_trunk_trainable: 1
+static_trunk_only: 1
+static_trunk_only_fast_path: 1
+
+# Preserve the trained V5 three-pass Global Belief Recycle architecture.
+static_trunk_intra_recycle_steps: 3
+static_trunk_global_recycle_steps: 3
+static_trunk_sparse_recycle_steps: 3
+static_trunk_global_recycle_detach: 1
+static_trunk_global_recycle_full_grad: 0
+static_trunk_global_recycle_feedback_hidden: 320
+static_trunk_global_recycle_feedback_dropout: 0.10
+static_trunk_global_recycle_feedback_chunk_size: 4096
+static_trunk_global_recycle_pair_scale: 0.01
+static_trunk_global_recycle_distance_scale: 0.01
+static_trunk_global_recycle_route_scale: 0.01
+static_trunk_global_recycle_diagnostics: 0
+
+# Preserve the trained representative-distance geometry semantics.
+w_static_distance: 0.50
+static_distance_pairformer_refine_weight: 0.25
+static_distance_pairformer_refine_warmup_updates: 0
+static_distance_pairformer_refine_ramp_updates: 0
+static_distance_sparse_refine_weight: 0.25
+static_distance_sparse_refine_warmup_updates: 0
+static_distance_sparse_refine_ramp_updates: 0
+
+# Deterministic residue score from the merged Final Broad A x R distogram.
+static_pocket_pooling: topk_mean
+static_pocket_pool_topm: 4
+
+# Loss-only heavy-atom pocket targets. These fields never enter Static forward.
+static_pocket_core_cutoff: 4.5
+static_pocket_positive_cutoff: 6.0
+static_pocket_far_cutoff: 10.0
+static_pocket_retrieval_margin: 0.50
+static_pocket_local_margin: 0.50
+static_pocket_hard_positive_k: 8
+static_pocket_hard_negative_k: 16
+
+# Conservative starting weights. Treat them as a probe configuration until
+# fixed-manifest gradients and precision/recall curves validate the balance.
+w_static_pocket_retrieval: 0.02
+w_static_pocket_local_rank: 0.02
+w_static_pocket_calibration: 0.01
+static_pocket_loss_warmup_updates: 500
+
+# Keep old Trunk weights loadable while starting a fresh optimizer/scaler.
+lr_mult_static_trunk: 1.0
+lr_mult_static_trunk_reused_intra: 0.50
+lr_mult_static_trunk_reused_global: 1.00
+lr_mult_static_trunk_reused_sparse: 0.50
+lr_mult_static_trunk_reused_pairformer: 0.50
+lr_mult_static_trunk_new: 1.00
+lr_mult_static_trunk_new_global_mixer: 1.00
+lr_mult_static_trunk_new_pairformer_tail: 0.50
+lr_mult_static_trunk_new_global_recycle: 1.00
+static_v5_new_module_warmup_updates: 0

@@ -1,0 +1,23 @@
+cache_root: /data1/wuzheyu/datasets/cache/MultiFlowDock_CASF2016_anchor512_poolfps
+outdir: /data1/wuzheyu/outputs/multiflowdock_minimal
+
+device: cuda
+seed: 0
+
+batch_size: 8
+num_workers: 0
+
+epochs: 3
+steps_per_epoch: 200
+
+lr: 2e-4
+weight_decay: 1e-4
+grad_clip: 1.0
+
+sigma_min: 0.01
+sigma_max: 1.0
+
+hidden: 128
+time_dim: 32
+n_message_steps: 2
+k_nearest_anchors: 32

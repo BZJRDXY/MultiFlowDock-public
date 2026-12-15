@@ -1,0 +1,244 @@
+# CoFlowDock R0a oracle-pocket full-DOF refinement coverage-smoke profile.
+#
+# Purpose:
+#   Verify that, once the ligand is already in the correct pocket neighborhood,
+#   the dynamic decoder/backbone/local protein-atom context covers the native
+#   refinement scope and full-DOF losses are numerically healthy.
+#
+# Do NOT combine with configs/train_coflowdock_joint_pocket_locator.yaml.
+# pocket_locator_joint force-zeros full-DOF losses by design.
+
+train_mode: "c_rdkit_torsion_fullpose_repair"
+
+# R0a must stay 100% oracle-local. The base DOF schedule can otherwise
+# downscale p_refine early in training and silently reintroduce global/search states.
+dof_schedule_enable: 0
+
+# R0 refinement mode: oracle-local only. Predicted-pocket refinement is staged
+# after pref_* coverage and gradients are healthy.
+pocket_refine_joint: 1
+pocket_refine_mode: "oracle"
+pocket_refine_coverage_metrics: 1
+pocket_refine_full_dof_weight_enable: 1
+pocket_refine_weight_oracle: 1.0
+pocket_refine_weight_good: 1.0
+pocket_refine_weight_hard: 0.5
+pocket_refine_weight_bad: 0.0
+pocket_refine_good_dcc: 6.0
+pocket_refine_hard_dcc: 10.0
+pocket_refine_min_loss_coverage: 0.0
+pocket_refine_low_coverage_scale: 0.0
+pocket_refine_residue_contact_cutoff: 8.0
+pocket_refine_atom_contact_cutoff: 4.5
+
+# Explicitly avoid locator-only mode and future branches.
+pocket_locator_joint: 0
+pocket_locator_only_forward: 0
+use_coflow_online_decoy: 0
+enable_cb_coflow_bridge: 0
+enable_affinity_labels: 0
+use_energy_clash_loss: 0
+use_energy_chi_torque_loss: 0
+w_energy_clash: 0.0
+w_energy_chi_torque: 0.0
+
+# Sampling: keep every sample inside the correct local pocket neighborhood.
+p_refine: 1.0
+t_refine_lo: 0.18
+t_refine_hi: 0.82
+refine_trans_local_p: 1.0
+refine_trans_local_std: 2.0
+refine_anchor_topk: 8
+refine_trans_anchor_jitter: 0.5
+rot_mode: "gaussian"
+rot_sigma_refine: 0.70
+rot_deg_clip: 90.0
+p_torsion_local_refine: 0.92
+torsion_local_deg_refine: 60.0
+torsion_deg_clip: 90.0
+recenter_after_torsion: 1
+
+# R0a is an easy oracle-local coverage smoke. Re-enable hard local corruption
+# for R1 after pref_* coverage and gradients are healthy.
+hard_refine_enable: 0
+hard_refine_prob: 0.0
+hard_refine_t_lo: 0.12
+hard_refine_t_hi: 0.76
+hard_refine_trans_min: 1.5
+hard_refine_trans_max: 4.5
+hard_refine_anchor_jitter: 1.5
+hard_refine_rot_sigma: 1.10
+hard_refine_flip_prob: 0.20
+hard_refine_rot_min_deg: 75.0
+hard_refine_rot_max_deg: 165.0
+hard_refine_p_torsion_local: 0.75
+hard_refine_torsion_local_deg: 120.0
+
+# RDKit/fullpose torsion repair remains the torsion target path.
+use_rdkit_torsion_sidecar: 1
+rdkit_torsion_sidecar_name: "rdkit_torsion_sidecar.pt"
+rdkit_bias_beta_max: 1.0
+rdkit_bias_schedule: "one_minus_t"
+rdkit_bias_gamma: 1.0
+rdkit_bias_deg_cap: 110.0
+rdkit_conf_sample_mode: "mixed_hard_delta"
+rdkit_conf_temperature: 1.0
+rdkit_hard_frac: 0.35
+rdkit_hard_topk: 5
+rdkit_hard_min_delta_deg: 20.0
+torsion_target_repair_enable: 1
+torsion_loss_use_valid_mask: 1
+
+# Main full-DOF losses: smoke-stable but nontrivial.
+w_trans: 0.08
+w_rot: 0.35
+w_torsion: 0.80
+w_torsion_amp: 0.10
+w_torsion_sign: 0.05
+w_torsion_pure: 0.0
+
+# Keep locator/belief weakly alive without turning this into locator training.
+w_belief_anchor: 0.01
+w_belief_res: 0.005
+w_belief_center: 0.0
+w_belief_rank: 0.0
+w_belief_top1_ce: 0.0
+w_belief_bad_anchor: 0.0
+w_belief_pairwise_top1_margin: 0.0
+w_belief_entropy: 0.0
+w_belief_static_consistency: 0.0
+
+# Local protein and interaction context. R0 keeps these active mainly to verify
+# coverage and gradients before larger refinement weights.
+use_protein_flex: 1
+w_chi: 0.005
+w_chi_step: 0.020
+w_sc_atom: 0.0
+w_res_activation: 0.0
+w_responsibility: 0.0
+w_inter_pair: 0.005
+w_inter_dist: 0.002
+w_inter_geom_dist: 0.001
+w_inter_geom_angle: 0.0
+w_inter_geom_angle2: 0.0
+w_inter_geom_offset: 0.0
+
+# R0a keeps receptor frame target losses off; use R1 to re-enable them.
+enable_fm_protein_fullres_path: 1
+enable_fullres_outputs: 1
+enable_allres_chi_head: 1
+w_fullres_res_tr: 0.0
+w_fullres_res_rot: 0.0
+w_fullres_chi: 0.0
+protein_underamp_penalty_scale: 0.0
+
+# Context budget for checking pocket-local coverage.
+use_esm_sidecar: 1
+use_protein_atom_sidecar: 1
+use_protein_flex_sidecar: 1
+use_interaction_sidecar: 1
+strip_interaction_from_forward: 1
+strip_flex_label_masks_from_forward: 1
+allow_label_interaction_forward: 0
+use_current_pose_flex_masks_forward: 1
+flex_allow_topology_fallback_when_mask_empty: 0
+current_pose_flex_core_dist: 3.8
+current_pose_flex_outer_dist: 5.5
+current_pose_flex_top_k: 24
+flex_context_res_top_k: 36
+flex_context_res_radius: 8.5
+flex_max_atoms: 512
+flex_max_chi: 64
+flex_max_flex_atoms: 512
+flex_max_candidate_pairs: 512
+flex_max_safe_res: 72
+flex_max_safe_flex_atoms: 512
+flex_max_safe_total_local_atoms: 1024
+inter_candidate_topk_per_lig: 6
+inter_candidate_dist_cutoff: 7.5
+inter_candidate_res_center_branch_enable: 1
+inter_candidate_atom_branch_enable: 1
+inter_candidate_atom_topk_per_lig: 16
+inter_candidate_atom_dist_cutoff: 6.0
+inter_candidate_atom_max_res_per_lig: 12
+inter_candidate_balanced_cap_enable: 1
+inter_candidate_per_lig_atom_min_k: 4
+inter_candidate_source_quota_res_center: 0.35
+inter_candidate_source_quota_atom: 0.50
+# Optional R0e/R1 atom-aware local_res rescue. Keep off in the base R0 oracle
+# profile; enable from CLI for the rescue smoke so R0a/R0c/R0d remain comparable.
+flex_atom_rescue_enable: 0
+flex_atom_rescue_topk_per_lig: 24
+flex_atom_rescue_dist_cutoff: 7.0
+flex_atom_rescue_max_res_per_lig: 16
+flex_atom_rescue_max_total_res: 48
+flex_local_res_source_cap_enable: 0
+flex_local_res_rescue_quota_frac: 0.50
+flex_local_res_center_quota_frac: 0.35
+flex_local_res_active_keep_all: 1
+flex_local_lig_keep_all_in_batch: 0
+
+# Static prior stays available, but this run is not a Static-only/locator run.
+static_trunk_enabled: 1
+static_trunk_trainable: 0
+static_trunk_only: 0
+# Static prior is used as context, not as an auxiliary training target in R0a.
+w_static_anchor_route: 0.0
+w_static_center: 0.0
+w_static_rank: 0.0
+w_static_distance: 0.0
+static_trunk_route_bias_scale: 0.35
+static_trunk_route_bias_high_noise: 1.0
+static_trunk_route_bias_low_noise: 1.0
+field_static_route_force_anchor_topk: 16
+field_static_route_force_res_topk: 32
+field_static_route_high_noise_boost: 1.5
+field_static_route_min_msg_scale: 0.05
+
+# LR profile for a cautious smoke/transition run.
+lr: 2.0e-7
+lr_mult_static_trunk: 0.0
+lr_mult_static_fusion: 0.20
+lr_mult_backbone: 0.30
+lr_mult_strict_se3_decoder: 1.0
+lr_mult_full_dof_heads: 1.5
+lr_mult_flex_branch: 1.0
+lr_mult_trans_head: 0.8
+lr_mult_rot_head: 1.0
+weight_decay: 0.0
+grad_clip: 1.0
+
+# Runtime / logging for R0 smoke. Override steps/epochs on the command line.
+batch_size: 1
+grad_accum_steps: 12
+num_workers: 4
+amp: true
+amp_dtype: "bf16"
+ddp_find_unused_parameters: 0
+skip_oom: 1
+oom_max_retries: 1
+optimizer_state_cpu_offload: 1
+memory_probe: 1
+memory_probe_sync: 0
+detail_log_every: 50
+log_every: 20
+save_every_steps: 500
+save_latest_every_steps: 1
+save_optimizer_in_step_ckpt: 0
+save_scaler_in_step_ckpt: 0
+
+# Coarse guard: tolerate harder local rotations/torsions but still catch true explosions.
+debug_bad_step_threshold: 20
+skip_catastrophic_step: 1
+catastrophic_any_step_loss_threshold: 260
+catastrophic_any_r_threshold: 260
+catastrophic_any_th_threshold: 220
+catastrophic_coarse_step_loss_threshold: 90
+catastrophic_coarse_t_threshold: 90
+catastrophic_coarse_r_threshold: 90
+catastrophic_coarse_th_threshold: 90
+catastrophic_coarse_ba_threshold: 45
+catastrophic_coarse_nl_threshold: 0.75
+catastrophic_coarse_refine_frac_max: 1.01
+catastrophic_coarse_flex_gate_max: 0.35
+catastrophic_coarse_votes_min: 3

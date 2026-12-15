@@ -1,0 +1,50 @@
+# Broad interface crop overlay for pocket-local full-DOF refinement.
+#
+# This overlay changes only local selection/masks/loss weighting. It adds no
+# model parameters, does not change cache schema, and keeps old generator
+# checkpoints loadable. Use it together with pocket-refine R0/R1 configs when
+# the pocket has already been selected by oracle/good-pred/hard-pred starts.
+
+# High-resolution local interface context:
+# ligand atom -> protein atom -> residue broad shell. Caps are memory guards.
+pocket_local_broad_crop_enable: 1
+pocket_local_broad_res_shell: 12.0
+pocket_local_broad_atom_shell: 10.0
+pocket_local_broad_pair_shell: 12.0
+pocket_local_broad_prior_topk: 32
+pocket_local_broad_keep_all_lig: 1
+pocket_local_broad_per_lig_pair_min_k: 8
+pocket_local_broad_fallback_to_old: 1
+pocket_local_broad_min_res: 8
+
+# In refinement, allow valid pocket-shell side-chain chi to enter the action set
+# instead of being limited to the narrower current-pose active mask.
+pocket_local_broad_active_chi_from_local_res: 1
+pocket_local_broad_ignore_chi_mask: 1
+
+# Conservative A100-friendly caps. Increase after R0/R1 broad smoke if stable.
+flex_max_safe_res: 128
+flex_max_atoms: 1024
+flex_max_safe_total_local_atoms: 2048
+flex_max_chi: 96
+flex_max_flex_atoms: 768
+flex_max_safe_flex_atoms: 768
+flex_max_candidate_pairs: 1024
+
+# Candidate pair cap is per-ligand balanced in broad mode.
+inter_candidate_balanced_cap_enable: 1
+inter_candidate_per_lig_atom_min_k: 8
+
+# Hierarchical receptor supervision: local/interface stronger, outer/far weak.
+receptor_shell_loss_enable: 1
+receptor_shell_interface_radius: 8.0
+receptor_shell_near_radius: 12.0
+receptor_shell_outer_radius: 18.0
+fullres_loss_interface_weight: 1.0
+fullres_loss_near_weight: 0.5
+fullres_loss_outer_weight: 0.15
+fullres_loss_far_weight: 0.02
+fullres_chi_loss_interface_weight: 1.0
+fullres_chi_loss_near_weight: 0.3
+fullres_chi_loss_outer_weight: 0.05
+fullres_chi_loss_far_weight: 0.0

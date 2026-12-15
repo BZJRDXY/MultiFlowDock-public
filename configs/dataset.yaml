@@ -1,0 +1,18 @@
+# Example dataset config for MultiFlowDock graph caching
+# (Used only when you pass --config. Otherwise CLI args suffice.)
+
+input_root: /data1/wuzheyu/datasets/aigen_doocking/CASF_2016
+output_root: /data1/wuzheyu/datasets/cache/MultiFlowDock_CASF2016_v1_4_4
+
+# PocketAnchor-style anchors (cached per protein; deterministic given seed)
+# These keys map directly to multiflowdock.anchors.AnchorConfig.
+anchors:
+  seed: 0
+  grid_spacing: 2.0        # d_g (Å)
+  anchor_threshold: 6.0    # d_a (Å)
+  dist_min: 2.0            # keep grid points with nearest-atom distance in [dist_min, dist_max]
+  dist_max: 4.0
+  bbox_margin: 6.0
+  max_anchors: 256
+  min_anchors: 128
+  local_atom_radius: 6.0

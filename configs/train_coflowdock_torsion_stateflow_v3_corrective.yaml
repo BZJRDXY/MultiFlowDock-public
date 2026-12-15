@@ -1,0 +1,27 @@
+# Corrective continuation after the first 500-update V3-only warmup.
+#
+# Apply after train_coflowdock_torsion_stateflow_v3.yaml when resuming the
+# ckpt_step808500-style milestone. This overlay changes no parameter shapes.
+# It extends the same schedule-origin warmup to 1000 relative optimizer updates,
+# so shared decoder/backbone/fusion groups remain at LR zero for 500 more updates.
+
+torsion_v3_direct_residual_mix: 0.0
+
+torsion_pair_aug_prob: 0.50
+w_torsion_pair_velocity: 0.50
+w_torsion_antisymmetry: 0.25
+w_torsion_flip_margin: 0.10
+w_torsion_phase_velocity: 0.40
+
+torsion_v3_warmup_updates: 1000
+torsion_v3_warmup_lr: 1.5e-5
+
+# This is a true continuation of the current V3 optimizer/scaler. Commands
+# using this overlay must point at a V3 checkpoint, not a legacy generator.
+resume_load_optimizer: 1
+resume_load_scaler: 1
+resume_reset_epoch_counter: 0
+
+# Keep epochs_add out of this YAML. A direct one-shot continuation may pass
+# --epochs_add 1, while the auto-resume wrapper must pin a fixed end epoch so a
+# restart cannot append another epoch accidentally.

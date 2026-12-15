@@ -1,0 +1,6 @@
+# Load after train_coflowdock_static_trunk_v6b_pf_selector_rank_v1.yaml.
+# V2 keeps the trained Static architecture and every configured scalar weight,
+# but fixes DDP aggregation of the pre-existing coverage-weighted distance and
+# pocket objectives.  It is therefore a new optimization objective/version and
+# must start from a fresh output root (including a fresh bounded smoke).
+static_training_objective_id: v6b_distance_heavyaux_pf_atom_selector_rank_v2_global_ddp

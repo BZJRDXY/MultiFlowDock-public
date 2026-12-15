@@ -1,0 +1,24 @@
+# One-shot migration from the trained V3 Static Trunk to final-capacity V4.
+static_architecture_id: global_distogram_v4_factorized_pairmixer_pairformer6_endpoint_contract_v4
+static_arch_migration: 1
+resume_shape_safe: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+resume_reset_optimizer_if_partial: 1
+static_arch_migration_reset_epoch_counter: 1
+resume_force_static_trunk_cold_start: 0
+
+# Preserve every same-shape V3 tensor, including Local Pairformer blocks 0-3.
+static_arch_migration_min_reuse_ratio: 0.95
+static_arch_migration_min_module_reuse_ratio: 1.0
+
+# Cold-start capacity receives the planned LR and a short linear warmup.
+lr_mult_static_trunk_reused_intra: 0.50
+lr_mult_static_trunk_reused_global: 1.00
+lr_mult_static_trunk_reused_sparse: 1.00
+lr_mult_static_trunk_reused_pairformer: 1.00
+lr_mult_static_trunk_new: 1.00
+lr_mult_static_trunk_new_global_mixer: 2.00
+lr_mult_static_trunk_new_pairformer_tail: 2.00
+static_v4_new_module_warmup_updates: 200
+static_global_pair_mixer_residue_k: 24

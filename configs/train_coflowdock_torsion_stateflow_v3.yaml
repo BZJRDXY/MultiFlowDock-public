@@ -1,0 +1,94 @@
+# Torsion StateFlow V3 one-run migration overlay.
+#
+# Use only with clean rdkit_torsion_sidecar_v0.2 full roots. Do not include
+# recovered roots in the first V3 validation run. This overlay preserves the
+# public theta_dot contract and old checkpoint keys, while replacing the active
+# strict-decoder torsion readout with the signed-state V3 branch.
+
+train_mode: "c_rdkit_torsion_fullpose_repair"
+load_backbone_only: 0
+resume_shape_safe: 1
+resume_force_decoder_cold_start: 0
+resume_force_static_trunk_cold_start: 0
+resume_reset_optimizer_if_partial: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+save_optimizer_in_step_ckpt: 1
+save_scaler_in_step_ckpt: 1
+enable_torsion_stateflow_v3: 1
+torsion_v3_hidden: 512
+torsion_v3_graph_blocks: 4
+torsion_v3_message_hidden: 768
+torsion_v3_direct_residual_mix: 0.25
+torsion_v3_s_min: 0.05
+torsion_v3_dense_limit: 48
+torsion_v3_nearest_topk: 24
+torsion_v3_strict_inputs: 1
+
+# Retired path constructors/config fields retain the base-run values so the old
+# checkpoint key set stays exact. Strict decoder V3 bypasses their output.
+
+# Clean v0.2 target contract: fail rather than silently using synthetic or
+# schema/index fallback targets.
+use_rdkit_torsion_sidecar: 1
+rdkit_torsion_sidecar_name: "rdkit_torsion_sidecar.pt"
+torsion_target_repair_enable: 1
+torsion_loss_use_valid_mask: 1
+torsion_target_guard: "strict"
+rdkit_torsion_allow_synthetic_fallback: 0
+rdkit_torsion_fullpose_safe_fallback: 0
+rdkit_torsion_fullpose_per_torsion_fallback: 0
+rdkit_torsion_require_schema_match: 1
+rdkit_torsion_align_by_canonical_key: 1
+rdkit_torsion_align_by_index_fallback: 0
+rdkit_bias_beta_max: 1.0
+rdkit_bias_deg_cap: 110.0
+rdkit_conf_sample_mode: "mixed_hard_delta"
+
+# Balanced terminal/local, medium, and hard endpoint-displacement curriculum.
+rdkit_torsion_curriculum_mode: "balanced_velocity"
+rdkit_torsion_local_prob: 0.40
+rdkit_torsion_medium_prob: 0.35
+rdkit_torsion_hard_prob: 0.25
+rdkit_torsion_local_deg_min: 5.0
+rdkit_torsion_local_deg_max: 20.0
+rdkit_torsion_medium_deg_min: 20.0
+rdkit_torsion_medium_deg_max: 60.0
+rdkit_torsion_hard_deg_cap: 110.0
+
+# V3 objective. The legacy absolute-amplitude SmoothL1 is replaced at runtime
+# by log-ratio amplitude and class-balanced sign losses when V3 is enabled.
+w_torsion: 0.80
+w_torsion_phase: 0.40
+w_torsion_phase_velocity: 0.20
+w_torsion_sign: 0.05
+w_torsion_amp: 0.08
+w_torsion_pair_velocity: 0.20
+w_torsion_antisymmetry: 0.10
+w_torsion_flip_margin: 0.05
+torsion_aux_min_abs_deg: 5.0
+torsion_pair_aug_prob: 0.25
+torsion_pair_aug_delta_deg: [10.0, 20.0, 40.0, 60.0]
+torsion_pair_flip_margin: 0.05
+
+# One uninterrupted run: 500 optimizer updates V3-only, then conservative
+# shared-state unfreezing. The schedule origin is persisted in OUTDIR.
+torsion_v3_schedule_enable: 1
+torsion_v3_warmup_updates: 500
+torsion_v3_warmup_lr: 3.0e-5
+torsion_v3_joint_lr: 1.0e-5
+torsion_v3_joint_decoder_lr: 3.0e-7
+torsion_v3_joint_backbone_lr: 1.0e-7
+torsion_v3_joint_static_fusion_lr: 6.0e-8
+torsion_v3_milestone_updates: [200, 500, 1000, 2500, 5000]
+lr_mult_torsion_stateflow_v3: 1.0
+
+# This is still supervised pocket-local flow matching, not CoFlow, ColdBridge,
+# energy guidance, affinity, terminal NCI, or RL.
+use_coflow_online_decoy: 0
+enable_cb_coflow_bridge: 0
+use_energy_clash_loss: 0
+use_energy_chi_torque_loss: 0
+w_energy_clash: 0.0
+w_energy_chi_torque: 0.0
+static_trunk_trainable: 0

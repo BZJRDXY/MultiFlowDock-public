@@ -1,0 +1,6 @@
+# Load after train_coflowdock_static_trunk_v6b_pf_selector_rank_v1.yaml for the
+# paired A control. It preserves all diagnostics and continuation/checkpoint
+# contracts while removing only the selector-rank gradient contribution.
+static_training_objective_id: v6b_distance_heavyaux_pf_selector_diagnostics_v1
+static_pf_selector_diagnostics: 1
+w_static_pf_selector_rank: 0.0

@@ -1,0 +1,48 @@
+# Load last for a NEW V5 Static Rank-1 calibration run. This is a
+# checkpoint-compatible loss-distribution change, not an exact resume:
+# load model weights, reset optimizer/scaler/counters, and use a new outdir.
+static_architecture_id: global_distogram_v5_global_belief_recycle3_pairformer6_endpoint_contract_v5
+static_arch_migration: 0
+resume_shape_safe: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+resume_reset_optimizer_if_partial: 1
+resume_reset_epoch_counter: 1
+resume_keep_step_counters: 0
+
+# Directly align training with the current Top-1 definition: an anchor is good
+# iff its DCC to the holo-ligand centroid is < 6 A. All anchors at >= 6 A,
+# including the 6-10 A gray zone, compete as negatives.
+w_static_top1_rank: 0.15
+static_top1_rank_margin: 0.50
+
+# Keep geometry supervision active as a preservation objective. Effective PF
+# and Sparse coefficients are 0.5 * 0.25 = 0.125 each (half of Stage 2), not
+# the accidental 0.05 that would result from nested weights of 0.10.
+w_static_distance: 0.50
+static_distance_pairformer_refine_weight: 0.25
+static_distance_pairformer_refine_warmup_updates: 0
+static_distance_pairformer_refine_ramp_updates: 0
+static_distance_sparse_refine_weight: 0.25
+static_distance_sparse_refine_warmup_updates: 0
+static_distance_sparse_refine_ramp_updates: 0
+
+# Retain route calibration, reduce center regression, and leave only a weak
+# legacy far-negative rank objective. The new Top-1 objective is the primary
+# ranking term.
+w_static_anchor_route: 0.08
+w_static_center: 0.02
+w_static_rank: 0.01
+
+# Conservative Stage-3A optimizer group multipliers. The launch script sets a
+# fresh base LR of 1.666666667e-6.
+lr_mult_static_trunk: 1.0
+lr_mult_static_trunk_reused_intra: 0.50
+lr_mult_static_trunk_reused_global: 1.00
+lr_mult_static_trunk_reused_sparse: 0.50
+lr_mult_static_trunk_reused_pairformer: 0.50
+lr_mult_static_trunk_new: 1.00
+lr_mult_static_trunk_new_global_mixer: 1.00
+lr_mult_static_trunk_new_pairformer_tail: 0.50
+lr_mult_static_trunk_new_global_recycle: 1.00
+static_v5_new_module_warmup_updates: 0

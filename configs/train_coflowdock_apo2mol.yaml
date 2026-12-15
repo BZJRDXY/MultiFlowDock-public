@@ -1,0 +1,402 @@
+# CoFlowDock Stage2/v05 training config.
+#
+# Goal:
+#   apo protein + ligand SMILES/RDKit state -> state-dependent velocity field
+#   -> holo-like flexible protein-ligand complex.
+#
+# Epoch semantics are 0-based: --epochs 1 runs epoch=0 and saves ckpt_epoch0.pt.
+# Resume is continuous by default. For "train N more epochs", prefer --epochs_add N.
+# Use --resume_reset_epoch_counter 1 only when intentionally warm-starting a new run from old weights.
+
+cache_root: ""
+outdir: ""
+resume: ""
+resume_shape_safe: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+load_backbone_only: 1
+resume_force_decoder_cold_start: 1
+resume_reset_optimizer_if_partial: 1
+resume_reset_epoch_counter: 0
+resume_keep_step_counters: 1
+epochs_add: 0
+ddp_timeout_sec: 60
+
+# Stage2 cache policy: v05 fields are required by default.
+coflow_sidecar_mode: required
+enable_coflow_pt_v05_fields: 1
+allow_v04_pt_fallback: 0
+coflow_region_fallback_mode: none
+
+# Required no-leak field streams.
+use_esm_sidecar: 1
+use_protein_atom_sidecar: 1
+use_protein_flex_sidecar: 1
+use_interaction_sidecar: 1
+use_rdkit_torsion_sidecar: 1
+enable_affinity_labels: 0
+affinity_index_path: ""
+
+# Ligand torsion target repair: default-on, checkpoint-compatible, safe fallback.
+torsion_target_repair_enable: 1
+rdkit_torsion_fullpose_safe_fallback: 1
+rdkit_torsion_fullpose_per_torsion_fallback: 1
+rdkit_torsion_allow_synthetic_fallback: 1
+rdkit_torsion_align_by_canonical_key: 1
+rdkit_torsion_align_by_index_fallback: 1
+rdkit_torsion_require_schema_match: 0
+torsion_delta_override_zero_eps: 1.0e-8
+torsion_delta_override_min_nonzero_frac: 1.0e-6
+torsion_loss_use_valid_mask: 1
+torsion_target_source_logging: 1
+torsion_rdkit_align_diagnostics: 1
+torsion_target_guard: warn
+torsion_zero_target_fail_after: 50
+torsion_zero_target_warn_ratio: 0.80
+# Direction-learning continuation: keep weighted sampling for coverage while
+# exposing sufficiently displaced, sign-informative conformers regularly.
+rdkit_conf_sample_mode: mixed_hard_delta
+rdkit_hard_frac: 0.50
+rdkit_hard_topk: 3
+rdkit_hard_min_delta_deg: 20.0
+use_energy_clash_loss: 1
+use_energy_physchem_loss: 1
+use_energy_chi_torque_loss: 1
+strip_interaction_from_forward: 1
+strip_flex_label_masks_from_forward: 1
+use_current_pose_flex_masks_forward: 1
+allow_label_interaction_forward: 0
+
+# Base field network.
+field_hidden: 128
+field_time_dim: 32
+field_n_message_steps: 2
+field_k_nearest_anchors: 24
+field_k_la_min: 16
+field_k_la_max: 64
+field_k_lr_min: 8
+field_k_lr_max: 64
+field_anchor_anchor_k: 16
+field_belief_use_ligand: 1
+field_belief_use_ligand_attention: 1
+field_belief_use_ligand_geom: 1
+field_ligand_to_anchor_k: 8
+field_ligand_to_anchor_nl_start: 0.6
+field_ligand_to_anchor_nl_end: 0.2
+field_ligand_to_anchor_scale: 0.3
+field_ligand_to_residue_k: 4
+field_ligand_to_residue_nl_start: 0.7
+field_ligand_to_residue_nl_end: 0.25
+field_ligand_to_residue_scale: 0.25
+max_interaction_types: 14
+decoder_impl: strict_se3
+strict_se3_hidden_dim: 1632
+strict_se3_depth: 3
+strict_se3_rbf_n: 16
+strict_se3_zero_last: 0
+strict_se3_lp_atom_topk: 12
+strict_se3_lp_atom_cutoff: 6.5
+strict_se3_lp_atom_max_edges: 8192
+strict_se3_use_e3nn_tp: 1
+strict_se3_e3nn_tp_scalar_channels: 64
+strict_se3_e3nn_tp_vector_channels: 16
+strict_se3_e3nn_tp_lmax: 2
+strict_se3_e3nn_tp_radial_hidden: 192
+strict_se3_use_backbone_vectors: 1
+strict_se3_backbone_vector_scale: 0.35
+strict_se3_use_global_to_local_residual: 1
+strict_se3_global_to_local_residual_scale: 0.25
+# Static Constraint Trunk remains disabled in this historical Stage A3 baseline.
+# Use configs/train_coflowdock_static_trunk.yaml after the baseline config to
+# enable the complete apo/seed-only Static Trunk migration.
+static_trunk_enabled: 0
+static_trunk_trainable: 1
+static_trunk_only: 0
+static_trunk_use_esm: 1
+static_trunk_use_cache: 0
+static_trunk_cache_schema: static_prior_v1
+static_trunk_hidden: 256
+static_trunk_pair_hidden: 160
+static_trunk_context_hidden: 224
+static_trunk_protein_layers: 8
+static_trunk_ligand_layers: 6
+static_trunk_cross_layers: 8
+static_trunk_recycle_steps: 3
+static_trunk_recycle_detach: 1
+static_trunk_recycle_full_grad: 0
+static_trunk_max_refined_edges: 768
+static_global_distance_bin_centers: "2,3,4,5,6,7,8,9,10,11,12,14,16,18,20,22,24,26,28,30,32,36,40,48"
+static_global_distogram_rank: 24
+static_global_distogram_chunk_size: 128
+static_global_route_topm: 4
+static_global_route_sigma: 8.0
+static_global_route_residue_quota: 0.30
+static_residue_proximity_cutoff: 8.0
+static_residue_proximity_softness: 1.0
+static_ligand_spatial_k: 12
+static_ligand_spatial_radius: 8.0
+static_ligand_geometry_dropout: 0.20
+static_ligand_torsion_path_decay: 0.70
+static_global_pair_mixer_layers: 4
+static_global_pair_mixer_hidden: 128
+static_global_pair_mixer_transition_mult: 4
+static_global_pair_mixer_dropout: 0.0
+static_global_pair_mixer_residual_scale: 0.01
+static_global_pair_mixer_checkpointing: 1
+static_global_pair_mixer_token_chunk_size: 16
+static_global_pair_mixer_edge_chunk_size: 2048
+static_global_pair_mixer_residue_k: 24
+static_pairformer_layers: 6
+static_pairformer_heads: 4
+static_pairformer_triangle_hidden: 32
+static_pairformer_attention_chunk_size: 16
+static_pairformer_broad_min_res: 96
+static_pairformer_broad_max_res: 192
+static_pairformer_broad_res_fraction: 0.30
+static_pairformer_activation_checkpointing: 1
+static_distance_pairformer_refine_weight: 0.25
+static_distance_pairformer_refine_warmup_updates: 0
+static_distance_pairformer_refine_ramp_updates: 0
+static_distance_sparse_refine_weight: 0.25
+static_distance_sparse_refine_warmup_updates: 0
+static_distance_sparse_refine_ramp_updates: 0
+static_trunk_route_quota: 160
+static_trunk_checkpoint_cross_blocks: 1
+static_trunk_checkpoint_protein_tail: 1
+static_fusion_hidden: 384
+static_trunk_adapter_alpha: 0.10
+static_trunk_route_bias_scale: 0.35
+# Static route-strength schedule. Equal endpoints give constant scaling.
+static_trunk_route_bias_high_noise: 1.0
+static_trunk_route_bias_low_noise: 1.0
+static_arch_migration: 0
+resume_force_static_trunk_cold_start: 0
+w_static_distance: 0.0
+
+enable_protein_frame_head: 1
+protein_frame_hidden: 512
+protein_frame_max_tr_step: 1.5
+protein_frame_max_rot_deg: 15.0
+protein_frame_zero_init: 1
+
+enable_coflow_chi_residual: 1
+coflow_chi_residual_mix: 1.0
+coflow_chi_residual_hidden: 256
+coflow_chi_residual_max_step_deg: 180.0
+coflow_chi_residual_zero_init: 1
+legacy_chi_decoder_gate_floor: 0.20
+legacy_chi_decoder_direct_mix: 1.0
+legacy_chi_decoder_max_step_deg: 180.0
+legacy_chi_decoder_direct_zero_init: 1
+
+enable_coflow_state_conditioner: 1
+coflow_state_conditioner_hidden: 1024
+coflow_state_conditioner_layers: 2
+coflow_state_conditioner_zero_init: 1
+
+enable_unified_recognition_velocity_head: 1
+unified_velocity_hidden: 2048
+unified_velocity_mix: 1.0
+unified_torsion_mix: 1.0
+unified_velocity_max_torsion_step_deg: 180.0
+unified_velocity_zero_init: 1
+
+enable_mechanism_region_anchor_head: 1
+mechanism_anchor_hidden: 1024
+mechanism_anchor_loss_weight: 0.02
+mechanism_anchor_zero_init: 1
+
+# Full-protein FM path and global/local receptor-DOF supervision.
+# The main FM forward sees both ligand x_t and receptor residue-frame x_t.
+enable_fullres_outputs: 1
+enable_allres_chi_head: 1
+allres_chi_hidden: 256
+allres_chi_k: 4
+allres_chi_max_step_deg: 180.0
+allres_chi_zero_init: 1
+learned_gate_min_scale: 1.0  # deprecated compatibility field; no learned protein DOF loss gating
+learned_gate_in_main_loss: 0
+learned_gate_detach_in_warmup: 1
+protein_underamp_penalty_scale: 0.25
+protein_underamp_min_ratio: 0.70
+protein_underamp_target_eps: 0.001
+protein_underamp_huber_beta: 0.10
+enable_fm_protein_fullres_path: 1
+fm_protein_fullres_path_noise_std: 0.0
+fm_protein_fullres_target_clip: 0.0
+fm_protein_fullres_rot_clip_deg: 0.0
+w_fullres_res_tr: 0.01
+w_fullres_res_rot: 0.01
+w_fullres_chi: 0.01
+chi_valid_fallback_from_target_enable: 1
+fullres_loss_res_topk: 128
+fullres_chi_active_topk: 128
+fullres_res_huber_beta: 0.5
+fullres_chi_huber_beta: 0.5
+
+# Online current-state CoFlow branch.  These targets are velocity targets.
+use_coflow_online_decoy: 1
+coflow_online_decoy_prob: 1.0
+coflow_online_forward_mode: aux
+coflow_target_mode: velocity
+# Recompute ligand torsion velocity from the actual online decoy coordinates.
+# Legacy sidecar deltas are kept only for explicit ablations/diagnostics.
+coflow_lig_tor_target_mode: current_geom
+coflow_res_tr_target_mode: current_geom
+coflow_forward_use_decoy_chi_masks: 1
+coflow_chi_diag: 1
+coflow_chi_nonzero_eps: 1.0e-8
+coflow_decoy_t_lo: 0.45
+coflow_decoy_t_hi: 0.90
+coflow_decoy_trans_std: 1.5
+coflow_decoy_atom_noise_std: 0.15
+coflow_decoy_res_noise_std: 0.05
+
+w_coflow_endpoint: 0.35
+w_coflow_lig_tr: 0.05
+w_coflow_lig_rot: 0.10
+w_coflow_lig_tor: 0.20
+w_coflow_lig_tor_amp: 0.20
+w_coflow_lig_tor_sign: 0.05
+w_coflow_lig_tor_underamp: 0.15
+w_coflow_res_tr: 0.05
+w_coflow_res_rot: 0.05
+w_coflow_chi: 0.05
+w_coflow_chi_legacy_direct: 0.50
+w_coflow_chi_legacy_raw: 0.35
+w_coflow_chi_legacy_step: 0.15
+w_coflow_chi_gate_open: 0.0  # strict protein chi uses direct velocity, not a gate
+coflow_chi_gate_open_target: 0.35
+w_coflow_stable_core: 0.02
+coflow_lig_torsion_amp_huber_beta: 0.5
+coflow_lig_tor_aux_min_abs_deg: 5.0
+coflow_lig_tor_sign_margin_deg: 5.0
+coflow_lig_tor_min_amp_ratio: 0.75
+coflow_lig_tor_conflict_damp_enable: 1
+coflow_lig_tor_conflict_damp_min: 0.20
+coflow_lig_tor_conflict_damp_strength: 1.0
+coflow_lig_tor_conflict_min_overlap: 3
+
+# Smooth global-to-local curriculum. Outputs stay enabled; only sampling/loss
+# strengths are ramped so global protein motion and local pocket refinement do
+# not fight in the first training window.
+dof_schedule_enable: 1
+dof_schedule_state_file: training_schedule_state.json
+dof_schedule_power: 1.0
+dof_global_ramp_start_epoch: 0.0
+dof_global_ramp_end_epoch: 0.75
+dof_global_min_scale: 0.10
+dof_local_ramp_start_epoch: 0.25
+dof_local_ramp_end_epoch: 1.75
+dof_local_min_scale: 0.05
+dof_coflow_ramp_start_epoch: 0.10
+dof_coflow_ramp_end_epoch: 1.25
+dof_coflow_min_scale: 0.10
+dof_cb_ramp_start_epoch: 0.0
+dof_cb_ramp_end_epoch: 1.0
+dof_cb_min_scale: 0.0
+dof_refine_ramp_start_epoch: 0.0
+dof_refine_ramp_end_epoch: 1.25
+dof_refine_min_scale: 0.35
+dof_hard_refine_ramp_start_epoch: 0.75
+dof_hard_refine_ramp_end_epoch: 2.25
+dof_hard_refine_min_scale: 0.0
+
+# Main FM curriculum: keep blind search and local refine both present.
+train_mode: c_rdkit_torsion_fullpose_repair
+p_refine: 0.75
+t_search_lo: 0.02
+t_search_hi: 0.60
+t_refine_lo: 0.25
+t_refine_hi: 0.85
+p_torsion_local_search: 0.95
+torsion_local_deg_search: 35.0
+p_torsion_local_refine: 0.90
+torsion_local_deg_refine: 105.0
+rot_sigma_search: 0.55
+rot_sigma_refine: 1.15
+hard_refine_enable: 1
+hard_refine_prob: 0.35
+hard_refine_t_lo: 0.28
+hard_refine_t_hi: 0.68
+hard_refine_rot_sigma: 1.25
+hard_refine_torsion_local_deg: 120.0
+
+# Loss weights.
+w_trans: 0.25
+w_rot: 2.1
+w_torsion: 1.0
+w_torsion_amp: 0.45
+w_torsion_sign: 0.60
+torsion_loss_kind: huber
+torsion_loss_huber_beta: 1.0
+torsion_loss_cap: 40.0
+torsion_amp_huber_beta: 0.5
+torsion_aux_min_abs_deg: 10.0
+torsion_sign_margin_deg: 10.0
+w_belief_anchor: 0.02
+w_belief_res: 0.0
+w_chi: 0.0
+w_chi_step: 0.0
+w_res_activation: 0.0
+w_responsibility: 0.0
+w_inter_pair: 0.0
+w_inter_dist: 0.0
+w_energy_clash: 0.0
+w_energy_chi_torque: 0.0
+
+# 2x80G formal-run memory guard.  These caps bound runtime graph construction
+# only; they do not change parameter shapes and are safe for checkpoint resume.
+current_pose_flex_top_k: 16
+flex_context_res_top_k: 24
+flex_max_atoms: 384
+flex_max_chi: 48
+flex_max_flex_atoms: 384
+flex_max_candidate_pairs: 512
+flex_max_safe_res: 48
+flex_max_safe_flex_atoms: 384
+flex_max_safe_total_local_atoms: 640
+inter_candidate_topk_per_lig: 6
+inter_candidate_dist_cutoff: 6.5
+
+# Practical training defaults.
+epochs: 1
+batch_size: 1
+grad_accum_steps: 6
+num_workers: 4
+lr: 6.5e-7
+lr_mult_backbone: 0.7
+lr_mult_strict_se3_decoder: 1.0
+# strict_se3_decoder.torsion_head is the active theta_dot head.
+lr_mult_strict_torsion_head: 4.0
+lr_mult_torsion_direct: 8.0
+lr_mult_rot_head: 1.2
+lr_mult_trans_head: 0.85
+lr_mult_flex_branch: 1.0
+lr_mult_legacy_chi_decoder: 4.0
+lr_mult_full_dof_heads: 4.0
+lr_mult_coflow_modules: 1.0
+lr_mult_other: 1.0
+amp: true
+amp_dtype: bf16
+ddp_find_unused_parameters: 0
+skip_oom: 1
+oom_max_retries: 1
+oom_shrink_k_factor: 0.5
+cpu_offload_cold_batch_fields: 1
+optimizer_state_cpu_offload: 1
+empty_cache_every_steps: 50
+empty_cache_on_high_reserved_mb: 56000
+empty_cache_on_high_reserved_gap_mb: 2048
+empty_cache_sync: 0
+
+# Lightweight checkpoint defaults.  Full run metadata lives in args/run_config/metrics.
+save_every_epoch: 1
+save_every_steps: 800
+save_optimizer_in_step_ckpt: 0
+save_scaler_in_step_ckpt: 0
+save_optimizer_in_epoch_ckpt: 0
+save_scaler_in_epoch_ckpt: 0
+save_rng_state_in_ckpt: 0
+save_cfg_in_ckpt: 1
+save_ema_in_ckpt: 0

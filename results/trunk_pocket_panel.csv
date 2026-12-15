@@ -1,0 +1,3 @@
+group,matched_systems,baseline_e38_mean_iou,e55_mean_iou,reference_changed,baseline_low_iou,e55_low_iou
+single,11000,0.8505053750761142,0.8651001462299067,0,970,944
+multi,4032,0.8867372209640711,0.8883211674595627,3,158,159

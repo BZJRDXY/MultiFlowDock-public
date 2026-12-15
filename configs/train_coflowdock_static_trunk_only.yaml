@@ -1,0 +1,24 @@
+# Overlay this after train_coflowdock_apo2mol.yaml and
+# train_coflowdock_static_trunk.yaml for isolated S1 pretraining.
+# The trainer freezes non-static parameters and executes the true Static-only
+# fast path: no dynamic FM/flex/torsion construction and no dynamic objectives.
+static_trunk_enabled: 1
+static_trunk_trainable: 1
+static_trunk_only: 1
+static_trunk_only_fast_path: 1
+static_trunk_use_cache: 0
+
+# Timeout remains a final watchdog, not the load-balancing mechanism.
+ddp_timeout_sec: 600
+# Pair adjacent graph/sidecar cost across ranks at each sequence position.
+static_ddp_sampler_mode: cost_balanced
+# Avoid scalar health ALLREDUCE after every variable-cost micro-step. Local
+# errors fail the torchrun job; native DDP sync occurs at accumulation boundary.
+static_ddp_fail_fast: 1
+# Writes per-rank stage timings and A×R sizes to static_stage_rank*.jsonl.
+static_ddp_stage_trace: 1
+
+static_fusion_hidden: 384
+static_trunk_adapter_alpha: 0.0
+static_trunk_route_bias_scale: 0.0
+static_trunk_route_quota: 0

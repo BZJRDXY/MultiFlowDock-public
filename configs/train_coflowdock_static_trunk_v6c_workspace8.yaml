@@ -1,0 +1,78 @@
+# Load last, after the established V6/V6B RDKit-min-energy Static overlays.
+# V6C adds one 13,281-parameter Workspace8 admission head and a gated A1->A2
+# ->B_PROBATION->B training state machine. PT-V1 and Dynamic remain unchanged.
+static_architecture_id: global_distogram_v6c_anchorfree_workspace8_pairformer6_endpoint_contract_v6c
+static_training_objective_id: v6c_workspace8_admission_v1_global_ddp
+
+# V6B E17 -> V6C is a model-weight migration, not exact optimizer continuation.
+# The source checkpoint has no trustworthy name-bound optimizer mapping, so the
+# safe contract is exact reusable-model loading plus a fresh optimizer/scaler.
+static_arch_migration: 1
+resume_shape_safe: 1
+# The trainer automatically skips these states only while V6->V6C migration is
+# active. On a later same-architecture auto-resume, these values restore the
+# V6C optimizer exactly instead of silently restarting A1/A2 dynamics.
+resume_load_optimizer: 1
+resume_load_scaler: 1
+resume_require_optimizer_state: 1
+resume_require_scaler_state: 0
+resume_reset_optimizer_if_partial: 1
+# Generic resume stays exact.  The two architecture-gated fields below reset
+# counters only for the one-shot V6B->V6C migration; a V6C->V6C resume keeps
+# its epoch/update clocks and optimizer state.
+resume_reset_epoch_counter: 0
+resume_keep_step_counters: 1
+static_arch_migration_reset_epoch_counter: 1
+static_arch_migration_reset_all_counters: 1
+static_arch_migration_min_reuse_ratio: 0.999999
+static_arch_migration_min_module_reuse_ratio: 1.0
+
+static_workspace8_enabled: 1
+static_trunk_pair_hidden: 160
+static_workspace8_stage: A1
+static_workspace8_threshold_logit: 0.0
+static_workspace8_cutoff: 8.0
+w_static_workspace8: 0.01
+lr_mult_static_workspace8_head: 1.0
+
+# A1 is head-only through pf_z.detach(). The requested minimum is 500 optimizer
+# updates. With 200-update windows and three consecutive passes, the earliest
+# readiness-gated A1->A2 transition is update 600; it is never time-forced.
+static_workspace8_auto_transition: 1
+static_workspace8_readiness_every_updates: 200
+static_workspace8_readiness_min_valid_complexes: 256
+static_workspace8_readiness_consecutive: 3
+static_workspace8_a1_min_updates: 500
+static_workspace8_a2_min_updates: 1000
+static_workspace8_probation_updates: 200
+
+static_workspace8_a1_min_logit_gap: 0.50
+static_workspace8_a1_min_res_recall: 0.80
+static_workspace8_a1_min_pair_recall: 0.70
+static_workspace8_a1_min_selected_pairs: 64.0
+static_workspace8_a1_max_emergency_frac: 0.01
+static_workspace8_a1_max_cap_hit_frac: 0.50
+
+static_workspace8_a2_min_res_recall: 0.85
+static_workspace8_a2_max_res_false_frac: 0.30
+static_workspace8_a2_max_pair_false_frac: 0.45
+static_workspace8_a2_min_7_8_recall: 0.65
+static_workspace8_a2_max_emergency_frac: 0.005
+static_workspace8_a2_max_cap_hit_frac: 0.50
+static_workspace8_max_pf_distance_degradation: 0.10
+
+# Existing V6B selector remains active in A2 shadow adaptation. Trainer stage
+# gating disables it only when Workspace8 takes over in B_PROBATION/B.
+w_static_pf_selector_rank: 0.01
+static_pf_selector_rank_ramp_updates: 0
+static_pf_selector_rank_start_update: 0
+static_trunk_max_refined_edges: 768
+
+# Formal epochs remain full post-selection DataLoader passes. Durable long-run
+# checkpoints are written every 2,000 optimizer updates.
+steps_per_epoch: 0
+save_every_steps: 0
+save_every_optimizer_steps: 2000
+save_optimizer_in_step_ckpt: 1
+save_scaler_in_step_ckpt: 1
+save_rng_state_in_ckpt: 1

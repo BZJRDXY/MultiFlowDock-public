@@ -1,0 +1,92 @@
+# Load this overlay LAST after the established Static V6C/FRONT source command.
+# Phase II keeps the same model parameterization but changes the forward routing
+# and objective: Workspace8 becomes a recall-first proposal selector and the
+# previously frozen Sparse Cross stack is trained to form final Z_lr.
+static_architecture_id: global_distogram_v6c_anchorfree_workspace8_pairformer6_endpoint_contract_v6c
+static_training_objective_id: v6c_phase2_recall_safety_sparse_v1_global_ddp
+
+# One-shot FRONT -> Phase-II migration is weights-only with fresh optimization
+# state/counters. Later Phase-II -> Phase-II resumes may override these with an
+# exact-resume configuration after the objective IDs match.
+static_arch_migration: 0
+resume_shape_safe: 1
+resume_load_optimizer: 0
+resume_load_scaler: 0
+resume_require_optimizer_state: 0
+resume_require_scaler_state: 0
+resume_reset_optimizer_if_partial: 1
+resume_exact_within_epoch: 0
+resume_epoch_override: -1
+resume_completed_steps_in_epoch_override: -1
+resume_reset_epoch_counter: 1
+resume_keep_step_counters: 0
+
+# Static only. Dynamic remains outside Phase II.
+static_trunk_enabled: 1
+static_trunk_trainable: 1
+static_trunk_only: 1
+static_trunk_only_fast_path: 1
+
+# Explicit recall-first routing protocol.
+static_workspace8_enabled: 1
+static_workspace8_stage: B
+static_workspace8_auto_transition: 0
+# C/D capacity diagnostics promoted the 247,105-parameter pointwise readout to
+# the formal Phase-II head.  An E6 small_v1 source may shape-migrate only this
+# head prefix; an E9 capacity_upper_bound_v1 source must load every tensor
+# exactly.  The launcher records which source contract is active.
+static_workspace8_head_variant: capacity_upper_bound_v1
+resume_static_workspace8_head_shape_migration: 1
+static_workspace8_selector_protocol: recall_safety_v1
+static_workspace8_threshold_logit: 0.0      # tau_core
+# Frozen by the fixed-512 calibration half and evaluated once on the held-out half.
+static_workspace8_tau_low_logit: -1.0
+static_workspace8_cutoff: 8.0
+# The E9 fixed512 1024/1536/2048 calibration selected 2048 and the held-out
+# half reached 86.96% Sparse|Broad pair recall.  This remains a maximum, never
+# a target fill size; real training memory/throughput still requires a smoke.
+static_trunk_max_refined_edges: 2048
+
+# Keep established FRONT supervision and add Sparse Distance conservatively.
+w_static_distance: 0.5
+static_distance_pairformer_refine_weight: 0.25
+static_distance_pairformer_refine_warmup_updates: 0
+static_distance_pairformer_refine_ramp_updates: 0
+w_static_pocket_retrieval: 0.02
+w_static_pocket_local_rank: 0.0
+w_static_pocket_calibration: 0.0
+static_pocket_loss_warmup_updates: 0
+w_static_pf_selector_rank: 0.0
+static_pf_selector_diagnostics: 0
+w_static_workspace8: 0.01
+w_static_workspace8_rank: 0.0
+
+# PROVISIONAL conservative Phase-II defaults. Final server values are frozen
+# only after routing replay + one 200-500 update smoke.
+static_distance_sparse_refine_weight: 0.05
+static_distance_sparse_refine_warmup_updates: 500
+static_distance_sparse_refine_ramp_updates: 1000
+
+# Relative LR policy: newly activated Sparse adapts fastest; mature FRONT is
+# joint-trained more conservatively. Effective absolute LRs are printed by the
+# trainer preflight and depend on the inherited/base --lr.
+lr_mult_static_trunk: 1.0
+lr_mult_static_trunk_reused_sparse: 1.0
+lr_mult_static_workspace8_head: 0.5
+lr_mult_static_trunk_reused_pairformer: 0.5
+lr_mult_static_trunk_new_pairformer_tail: 0.5
+lr_mult_static_trunk_reused_global: 0.5
+lr_mult_static_trunk_reused_intra: 0.25
+lr_mult_static_trunk_new_global_mixer: 0.5
+lr_mult_static_trunk_new_global_recycle: 0.5
+lr_mult_static_trunk_new: 0.5
+
+# Conservative DDP/debug posture for the first Phase-II smoke. This can be
+# tightened only after the real server smoke proves every expected group used.
+ddp_find_unused_parameters: 1
+steps_per_epoch: 0
+save_every_steps: 0
+save_every_optimizer_steps: 2000
+save_optimizer_in_step_ckpt: 1
+save_scaler_in_step_ckpt: 1
+save_rng_state_in_ckpt: 1

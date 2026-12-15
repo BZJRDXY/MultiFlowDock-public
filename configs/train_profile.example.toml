@@ -1,0 +1,49 @@
+# MultiFlowDock training profile example.
+# Usage:
+#   python scripts/train_se3torsion_fm.py --config configs/train_profile.example.toml --outdir G:/path/to/out
+# CLI flags passed after --config override values here.
+
+cache_root = "/path/to/cache_root"
+# For joint training, prefer cache_roots instead of cache_root:
+# cache_roots = ["/path/to/cache_a", "/path/to/cache_b"]
+
+outdir = "/path/to/output_dir"
+device = "cuda"
+seed = 0
+
+batch_size = 1
+num_workers = 4
+epochs = 50
+steps_per_epoch = 0
+grad_accum_steps = 8
+
+lr = 3e-5
+weight_decay = 0.0
+grad_clip = 1.0
+
+amp = true
+amp_dtype = "bf16"
+
+resume = "/path/to/ckpt_latest.pt"
+resume_shape_safe = 1
+resume_load_optimizer = 1
+resume_load_scaler = 1
+
+train_mode = "a_proj"
+sample_policy = "all"
+sample_phase = "auto"
+
+current_pose_flex_core_dist = 3.5
+current_pose_flex_outer_dist = 5.0
+current_pose_flex_top_k = 24
+current_pose_flex_min_active = 0
+
+generated_pose_repair_enable = 0
+# generated_pose_repair_index = "/path/to/generated_pose_repair_index.csv"
+# generated_pose_repair_prob = 0.15
+
+# Legacy compatibility aliases also work in config files:
+# hidden = 128                # same as field_hidden
+# time_dim = 32               # same as field_time_dim
+# n_message_steps = 2         # same as field_n_message_steps
+# k_nearest_anchors = 32      # same as field_k_nearest_anchors
